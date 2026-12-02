@@ -39,6 +39,9 @@ const serverSchema = z.object({
       ctx.issues.push({ code: "custom", input: "", message });
     }
   }),
+  // Lets an outside cron ping /api/keepalive so the free database never pauses.
+  // Hex because it rides in a query string, where base64's "+" turns to a space.
+  KEEPALIVE_SECRET: z.string().regex(/^[0-9a-f]{64}$/, "64 hex characters from `openssl rand -hex 32`"),
 });
 
 function fail(error: z.ZodError): never {
@@ -67,6 +70,7 @@ function parseServerEnv() {
     RESEND_API_KEY: process.env.RESEND_API_KEY,
     SELLER_EMAIL: process.env.SELLER_EMAIL,
     VAULT_KEY: process.env.VAULT_KEY,
+    KEEPALIVE_SECRET: process.env.KEEPALIVE_SECRET,
   });
   if (!parsed.success) fail(parsed.error);
   return parsed.data;
@@ -99,4 +103,8 @@ export function vapidPublicKey(): string {
 export function emailEnv() {
   const { RESEND_API_KEY, SELLER_EMAIL } = parseServerEnv();
   return { apiKey: RESEND_API_KEY, to: SELLER_EMAIL };
+}
+
+export function keepaliveSecret(): string {
+  return parseServerEnv().KEEPALIVE_SECRET;
 }
